@@ -1,0 +1,26 @@
+from flask import Flask
+import os
+from database import db
+
+app = Flask(__name__)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
+    "DATABASE_URL",
+    "postgresql://user:password@db:5432/metadata_db"
+)
+
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db.init_app(app)
+
+# Register routes
+from routes.datasets import datasets_bp
+from routes.lineage import lineage_bp
+from routes.openlineage import openlineage_bp
+
+app.register_blueprint(datasets_bp)
+app.register_blueprint(lineage_bp)
+app.register_blueprint(openlineage_bp)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
