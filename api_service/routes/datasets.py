@@ -57,19 +57,11 @@ def get_dataset(dataset_id):
 @datasets_bp.route("/search", methods=["GET"])
 def search_datasets():
 
-    query = request.args.get("q")
+    query = request.args.get("q", "")
 
-    results = Dataset.query.filter(
-        Dataset.name.ilike(f"%{query}%")
-    ).all()
-
-    datasets = []
-
-    for ds in results:
-        datasets.append({
-            "id": ds.id,
-            "name": ds.name,
-            "uri": ds.uri
-        })
+    return {
+        "message": "Search endpoint working",
+        "query": query
+    }
 
     return jsonify(datasets)

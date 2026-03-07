@@ -1,5 +1,10 @@
 from flask import Flask
 import os
+import sys
+
+# Ensure current folder is in Python path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 from database import db
 
 app = Flask(__name__)
@@ -13,7 +18,7 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
 
-# Register routes
+# Import routes
 from routes.datasets import datasets_bp
 from routes.lineage import lineage_bp
 from routes.openlineage import openlineage_bp
