@@ -1,12 +1,11 @@
 import pandas as pd
 import requests
-import json
 
-# API URL
-API_URL = "http://127.0.0.1:5000"
+# API URL (Docker service name)
+API_URL = "http://api:5000"
 
-# DATASET PATH
-DATASET_PATH = "../data/openfoodfacts_sample.csv"
+# Dataset path
+DATASET_PATH = "/data/openfoodfacts_sample.csv"
 
 
 def load_dataset():
@@ -31,6 +30,7 @@ def extract_schema(df):
 
 def compute_statistics(df):
     print("Computing column statistics...")
+
     stats = {}
 
     for col in df.columns:
@@ -40,30 +40,28 @@ def compute_statistics(df):
         }
 
     return stats
+
+
 def run_data_quality_checks(df):
 
     print("Running Data Quality Checks...")
 
-    scan = Scan()
-    scan.set_data_source_name("pandas")
+    dq_results = {}
 
-    scan.add_pandas_dataframe(
-        dataset_name="openfoodfacts",
-        pandas_df=df
-    )
-
-    scan.add_sodacl_yaml_file("dq_checks.yml")
-
-    scan.execute()
-
-    results = scan.get_scan_results()
+    dq_results["row_count_check"] = len(df) > 0
+    dq_results["product_name_not_null"] = df["product_name"].isnull().sum() == 0
+    dq_results["brand_not_null"] = df["brand"].isnull().sum() == 0
+    dq_results["energy_positive"] = df["energy_100g"].min() >= 0
+    dq_results["duplicate_products"] = df["product_name"].duplicated().sum() == 0
 
     print("Data Quality Results:")
-    print(results)
+    print(dq_results)
 
-    return results
+    return dq_results
+
 
 def register_dataset(schema):
+
     print("Registering dataset via API...")
 
     payload = {
@@ -87,9 +85,34 @@ def register_dataset(schema):
         return None
 
 
+def emit_lineage_event(event_type):
+
+    print(f"Emitting OpenLineage event: {event_type}")
+
+    event = {
+        "eventType": event_type,
+        "job": {
+            "namespace": "food_pipeline",
+            "name": "openfoodfacts_ingestion"
+        },
+        "inputs": [
+            {"name": "openfoodfacts"}
+        ],
+        "outputs": [
+            {"name": "processed_openfoodfacts"}
+        ]
+    }
+
+    response = requests.post(
+        f"{API_URL}/openlineage/events",
+        json=event
+    )
+
+    print("Lineage API response:", response.text)
+
+
 def main():
 
-    # START lineage event
     emit_lineage_event("START")
 
     df = load_dataset()
@@ -110,57 +133,7 @@ def main():
     else:
         emit_lineage_event("FAIL")
         print("Pipeline failed")
-def run_data_quality_checks(df):
 
-    print("Running Data Quality Checks...")
-
-    dq_results = {}
-
-    # Check 1: dataset not empty
-    dq_results["row_count_check"] = len(df) > 0
-
-    # Check 2: product_name should not be null
-    dq_results["product_name_not_null"] = df["product_name"].isnull().sum() == 0
-
-    # Check 3: brand should not be null
-    dq_results["brand_not_null"] = df["brand"].isnull().sum() == 0
-
-    # Check 4: energy must be >= 0
-    dq_results["energy_positive"] = df["energy_100g"].min() >= 0
-
-    # Check 5: no duplicate product names
-    dq_results["duplicate_products"] = df["product_name"].duplicated().sum() == 0
-
-    print("Data Quality Results:")
-    print(dq_results)
-
-    return dq_results
-def emit_lineage_event(event_type):
-
-    print(f"Emitting OpenLineage event: {event_type}")
-
-    event = {
-        "eventType": event_type,
-        "job": {
-            "namespace": "food_pipeline",
-            "name": "openfoodfacts_ingestion"
-        },
-        "inputs": [
-            {"name": "openfoodfacts"}
-        ],
-        "outputs": [
-            {"name": "processed_openfoodfacts"}
-        ]
-    }
-
-    response = requests.post(
-        "http://127.0.0.1:5000/openlineage/events",
-        json=event
-    )
-
-    print("Lineage API response:", response.text)
-
-    return event
 
 if __name__ == "__main__":
     main()
