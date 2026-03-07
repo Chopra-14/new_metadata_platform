@@ -1,5 +1,6 @@
 import pandas as pd
 import requests
+import json
 
 # API URL
 API_URL = "http://127.0.0.1:5000"
@@ -87,7 +88,13 @@ def register_dataset(schema):
 
 
 def main():
+
+    # START lineage event
+    emit_lineage_event("START")
+
     df = load_dataset()
+
+    dq_results = run_data_quality_checks(df)
 
     schema = extract_schema(df)
     print("Schema:", schema)
@@ -98,8 +105,10 @@ def main():
     dataset_id = register_dataset(schema)
 
     if dataset_id:
+        emit_lineage_event("COMPLETE")
         print("Pipeline completed successfully")
     else:
+        emit_lineage_event("FAIL")
         print("Pipeline failed")
 def run_data_quality_checks(df):
 
@@ -126,7 +135,32 @@ def run_data_quality_checks(df):
     print(dq_results)
 
     return dq_results
+def emit_lineage_event(event_type):
 
+    print(f"Emitting OpenLineage event: {event_type}")
+
+    event = {
+        "eventType": event_type,
+        "job": {
+            "namespace": "food_pipeline",
+            "name": "openfoodfacts_ingestion"
+        },
+        "inputs": [
+            {"name": "openfoodfacts"}
+        ],
+        "outputs": [
+            {"name": "processed_openfoodfacts"}
+        ]
+    }
+
+    response = requests.post(
+        "http://127.0.0.1:5000/openlineage/events",
+        json=event
+    )
+
+    print("Lineage API response:", response.text)
+
+    return event
 
 if __name__ == "__main__":
     main()
