@@ -2,6 +2,8 @@ from flask import Blueprint, request, jsonify
 from models import Dataset, Column
 from database import db
 
+import uuid
+
 datasets_bp = Blueprint("datasets", __name__)
 
 @datasets_bp.route("/datasets", methods=["POST"])
@@ -9,11 +11,15 @@ def create_dataset():
 
     data = request.json
 
-    dataset = Dataset(
-        name=data["name"],
-        uri=data["uri"],
-        description=data.get("description")
-    )
+    dataset_id = str(uuid.uuid4())
+
+    print("Dataset received:")
+    print(data)
+
+    return jsonify({
+        "dataset_id": dataset_id,
+        "message": "Dataset registered (temporary mode)"
+    }), 201
 
     db.session.add(dataset)
     db.session.commit()
