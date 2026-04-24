@@ -1,2 +1,4 @@
 pandas
 requests
+soda-core-pandas
+openlineage-python

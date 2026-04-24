@@ -22,10 +22,12 @@ db.init_app(app)
 from routes.datasets import datasets_bp
 from routes.lineage import lineage_bp
 from routes.openlineage import openlineage_bp
+from routes.runs import runs_bp
 
 app.register_blueprint(datasets_bp)
 app.register_blueprint(lineage_bp)
 app.register_blueprint(openlineage_bp)
+app.register_blueprint(runs_bp)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
